@@ -50,6 +50,10 @@ public partial class ModeToastWindow : Window
     internal static void ShowAppNotice(string appName, ImageSource? icon, PerformanceMode? mode, string status, bool applied) =>
         Current().Fill(L.T("App profile"), appName, status, applied, mode ?? PerformanceMode.Balanced, icon);
 
+    /// <summary>EXPERIMENTAL (Fn keys): "FN KEY", what changed and how it went.</summary>
+    internal static void ShowFnNotice(string name, string status, bool applied) =>
+        Current().Fill("Fn key", name, status, applied, PerformanceMode.Balanced, null);
+
     private static ModeToastWindow Current()
     {
         var app = Application.Current;

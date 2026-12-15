@@ -25,6 +25,7 @@ public partial class App : Application
     private MainViewModel? _viewModel;
     private TrayIcon? _tray;
     private GlobalShortcuts? _shortcuts;
+    private FnKeys.FnShortcuts? _fnKeys; // EXPERIMENTAL (Fn keys).
     private EventWaitHandle? _showWindow;
     private RegisteredWaitHandle? _showWindowWait;
     private bool _quitting;
@@ -200,6 +201,7 @@ public partial class App : Application
         _trimTimer.Tick += (_, _) => BackgroundMemory.Trim();
 
         StartShortcuts();
+        _fnKeys = new FnKeys.FnShortcuts(_viewModel, SwitchModeFromShortcutAsync); // EXPERIMENTAL (Fn keys).
     }
 
     // The modes in the tray menu: picked the way the mode shortcuts pick them,
@@ -562,6 +564,7 @@ public partial class App : Application
         _showWindow?.Dispose();
         _tray?.Dispose();
         _shortcuts?.Dispose();
+        _fnKeys?.Dispose(); // EXPERIMENTAL (Fn keys). Before _services: it may put the charge limit back.
         _services?.Dispose();
         _singleInstance?.Dispose();
         AppLog.Info("Blade Control exiting.");
