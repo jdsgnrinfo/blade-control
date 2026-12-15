@@ -25,6 +25,7 @@ public partial class App : Application
     private MainViewModel? _viewModel;
     private TrayIcon? _tray;
     private GlobalShortcuts? _shortcuts;
+    private FnKeys.FnShortcuts? _fnKeys; // EXPERIMENTAL (Fn keys).
     private EventWaitHandle? _showWindow;
     private RegisteredWaitHandle? _showWindowWait;
     private bool _quitting;
@@ -200,6 +201,7 @@ public partial class App : Application
         _trimTimer.Tick += (_, _) => BackgroundMemory.Trim();
 
         StartShortcuts();
+        _fnKeys = new FnKeys.FnShortcuts(_viewModel, SwitchModeFromShortcutAsync); // EXPERIMENTAL (Fn keys).
     }
 
     // The modes in the tray menu: picked the way the mode shortcuts pick them,
@@ -222,7 +224,7 @@ public partial class App : Application
         ];
     }
 
-    // Fn+Del shows or hides the window; Ctrl+Shift+F1/F2/F3 switch mode, unless
+    // Fn+Del shows or hides the window; Ctrl+Shift+F4 toggles the touchpad; Ctrl+Shift+F1/F2/F3 switch mode, unless
     // turned off in Settings. A key another program owns is logged and said under
     // the switch, and the others still work.
     private void StartShortcuts()
@@ -235,6 +237,13 @@ public partial class App : Application
             AppLog.Info($"Shortcut {GlobalShortcuts.WindowShortcutText} is on.");
         else
             AppLog.Error($"Shortcut {GlobalShortcuts.WindowShortcutText} could not be registered; another program uses it.");
+
+        _shortcuts.TouchpadRequested += (_, _) => ToggleTouchpadFromShortcut();
+
+        if (_shortcuts.TryRegisterTouchpad())
+            AppLog.Info($"Shortcut {GlobalShortcuts.TouchpadShortcutText} is on.");
+        else
+            AppLog.Error($"Shortcut {GlobalShortcuts.TouchpadShortcutText} could not be registered; another program uses it.");
 
         if (_services!.Settings.ProfileShortcuts)
             StartModeShortcuts();
@@ -265,6 +274,14 @@ public partial class App : Application
 
         AppLog.Error($"Shortcuts {string.Join(", ", taken)} could not be registered; another program uses them.");
         _viewModel!.Settings.ProfileShortcutsHint = L.F("{0} shortcut is used by another program.", string.Join(", ", taken));
+    }
+
+    private static void ToggleTouchpadFromShortcut()
+    {
+        if (WindowsTouchpad.Toggle())
+            AppLog.Info($"{GlobalShortcuts.TouchpadShortcutText} pressed: touchpad toggled.");
+        else
+            AppLog.Error($"{GlobalShortcuts.TouchpadShortcutText} pressed, but Windows did not take the touchpad key.");
     }
 
     // Fn+Del, maybe in a game: the window to the front, or back to the tray if it already is.
@@ -547,6 +564,7 @@ public partial class App : Application
         _showWindow?.Dispose();
         _tray?.Dispose();
         _shortcuts?.Dispose();
+        _fnKeys?.Dispose(); // EXPERIMENTAL (Fn keys). Before _services: it may put the charge limit back.
         _services?.Dispose();
         _singleInstance?.Dispose();
         AppLog.Info("Blade Control exiting.");

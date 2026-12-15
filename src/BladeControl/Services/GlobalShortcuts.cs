@@ -9,7 +9,8 @@ namespace BladeControl.Services;
 /// included, as in Razer Helper: Fn+Del (which the Blade sends as Insert, it
 /// has no Insert key of its own) shows the window or hides it, and
 /// Ctrl+Shift+F1, F2 and F3 switch to Silent, Balanced and Custom, in the
-/// order of the mode buttons. Windows delivers them to a hidden window of
+/// order of the mode buttons. Ctrl+Shift+F4 turns the touchpad off or on.
+/// Windows delivers them to a hidden window of
 /// ours, so nothing watches the keyboard. (Fn+1/2/3 cannot be used: the
 /// Blade's Fn key never reaches Windows, so Fn+1 looks exactly like 1.)
 /// </summary>
@@ -18,13 +19,18 @@ internal sealed class GlobalShortcuts : IDisposable
     /// <summary>What the window shortcut is called in the interface.</summary>
     public const string WindowShortcutText = "Fn+Del";
 
+    /// <summary>What the touchpad shortcut is called in the interface.</summary>
+    public const string TouchpadShortcutText = "Ctrl+Shift+F4";
+
     private const int WmHotkey = 0x0312;
     private const uint ModControl = 0x0002;
     private const uint ModShift = 0x0004;
     private const uint ModNoRepeat = 0x4000;
     private const uint KeyInsert = 0x2D;
     private const uint KeyF1 = 0x70;
+    private const uint KeyF4 = 0x73;
     private const int WindowId = 1;
+    private const int TouchpadId = 2;
     private const int FirstModeId = 100;
 
     /// <summary>Each mode shortcut: its mode, and its name in the interface.</summary>
@@ -55,8 +61,14 @@ internal sealed class GlobalShortcuts : IDisposable
     /// <summary>A mode shortcut was pressed, with its mode.</summary>
     public event EventHandler<PerformanceMode>? ModeRequested;
 
+    /// <summary>The touchpad shortcut was pressed.</summary>
+    public event EventHandler? TouchpadRequested;
+
     /// <summary>Starts listening for Fn+Del. False when another program already owns the key.</summary>
     public bool TryRegisterWindow() => Register(WindowId, ModNoRepeat, KeyInsert);
+
+    /// <summary>Starts listening for the touchpad shortcut. False when another program already owns the key.</summary>
+    public bool TryRegisterTouchpad() => Register(TouchpadId, ModControl | ModShift | ModNoRepeat, KeyF4);
 
     /// <summary>Starts listening for the mode shortcuts. Returns the ones another program already owns.</summary>
     public IReadOnlyList<string> TryRegisterModes()
@@ -106,6 +118,8 @@ internal sealed class GlobalShortcuts : IDisposable
 
         if (id == WindowId)
             WindowRequested?.Invoke(this, EventArgs.Empty);
+        else if (id == TouchpadId)
+            TouchpadRequested?.Invoke(this, EventArgs.Empty);
         else if (id - FirstModeId is var index and >= 0 && index < Modes.Length)
             ModeRequested?.Invoke(this, Modes[index].Mode);
         else
